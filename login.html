@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In - GC Link</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="login-page">
+  <div class="login-container">
+    <div class="login-card">
+      <h2>Welcome Back</h2>
+      <p class="subtitle">Sign in to continue to GC FindLink</p>
+
+      <form id="loginForm" novalidate>
+        <div class="input-group">
+          <label for="email">Student Email</label>
+          <input type="email" id="email" name="email" placeholder="Enter your student email" autocomplete="email" required>
+        </div>
+
+        <div class="input-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="Enter your password" required>
+        </div>
+
+        <div class="error-message" id="errorMessage" role="alert"></div>
+
+        <button type="submit" class="btn-signin">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+
+  <div class="login-modal-backdrop" id="loginSuccessModal" aria-hidden="true">
+    <div class="login-modal-card" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+      <h3 id="loginModalTitle">Login Verified</h3>
+      <p class="login-modal-subtext" id="loginModalText">Taking you to the home page...</p>
+      <div class="login-timer-label">Redirecting in <span id="redirectCountdown">3</span>s...</div>
+      <div class="login-progress-track">
+        <div class="login-progress-fill" id="redirectProgressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const loginForm = document.getElementById('loginForm');
+      const emailInput = document.getElementById('email');
+      const passwordInput = document.getElementById('password');
+      const errorMsg = document.getElementById('errorMessage');
+      const submitBtn = document.querySelector('.btn-signin');
+
+      const modal = document.getElementById('loginSuccessModal');
+      const modalText = document.getElementById('loginModalText');
+      const countdownEl = document.getElementById('redirectCountdown');
+      const progressFill = document.getElementById('redirectProgressFill');
+
+      function setError(message) {
+        if (errorMsg) {
+          errorMsg.textContent = message;
+        }
+      }
+
+      function hasError() {
+        return Boolean(errorMsg && errorMsg.textContent.trim());
+      }
+
+      function startRedirectFlow(userIdentifier) {
+        if (hasError()) return;
+
+        if (!modal) {
+          window.location.href = 'index.html';
+          return;
+        }
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+        }
+
+        if (modalText) {
+          modalText.textContent = `Welcome, ${userIdentifier}! Taking you to index.html...`;
+        }
+
+        if (progressFill) {
+          progressFill.style.transition = 'none';
+          progressFill.style.width = '100%';
+        }
+
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (progressFill) {
+              progressFill.style.transition = 'width 3s linear';
+              progressFill.style.width = '0%';
+            }
+          });
+        });
+
+        let secondsLeft = 3;
+        if (countdownEl) {
+          countdownEl.textContent = secondsLeft;
+        }
+
+        const countdownInterval = setInterval(() => {
+          secondsLeft -= 1;
+          if (secondsLeft > 0) {
+            if (countdownEl) countdownEl.textContent = secondsLeft;
+          } else {
+            clearInterval(countdownInterval);
+          }
+        }, 1000);
+
+        setTimeout(() => {
+          clearInterval(countdownInterval);
+          if (hasError()) {
+            modal.classList.remove('is-open');
+            modal.setAttribute('aria-hidden', 'true');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+            }
+            return;
+          }
+          window.location.href = 'index.html';
+        }, 3000);
+      }
+
+      if (!loginForm) return;
+
+      loginForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        setError('');
+
+        const userVal = emailInput ? emailInput.value.trim() : '';
+        const passVal = passwordInput ? passwordInput.value.trim() : '';
+
+        if (!userVal && !passVal) {
+          setError('Please enter your student email and password.');
+          return;
+        }
+
+        if (!userVal) {
+          setError('Please enter your student email.');
+          return;
+        }
+
+        if (!passVal) {
+          setError('Please enter your password.');
+          return;
+        }
+
+        if (emailInput && emailInput.validity.typeMismatch) {
+          setError('Please enter a valid student email address.');
+          return;
+        }
+
+        try {
+          localStorage.setItem('gc_logged_in_user', JSON.stringify({
+            user: userVal,
+            loggedInAt: new Date().toISOString()
+          }));
+        } catch (error) {
+          console.error('Unable to save login state.', error);
+          setError('Unable to save your login. Please enable browser storage and try again.');
+          return;
+        }
+
+        startRedirectFlow(userVal);
+      });
+    });
+  </script>
+</body>
+
+</html>
